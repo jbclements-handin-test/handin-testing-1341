@@ -2,6 +2,14 @@ import unittest
 import math
 from main import GlobeRect, Region, RegionCondition, example_region_conditions, densest, project_condition
 
+# please note: these are not real tests! They don't include
+# expected results, and they don't actually test that the
+# given functions and methods *work*, they just test to make
+# sure that the given methods and functions actually exist,
+# and run when called with the right # and kind of arguments.
+
+# your test cases must be better than these! Each of your tests
+# should include an assertion containing an expected result.
 
 class MyTests(unittest.TestCase):
 
@@ -21,6 +29,32 @@ class MyTests(unittest.TestCase):
         self.assertEqual(len(example_region_conditions),4)
         for rc in example_region_conditions:
             self.assertEqual(type(rc),RegionCondition)
+
+    def test_emissions_per_capita(self):
+        gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
+        r1 = Region(gr1, "bogo", "ocean")
+        RegionCondition(r1, 2000, 1, 0.00).emissions_per_capita()
+
+    def test_area(self):
+        gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
+        gr1.area()
+
+    def test_emissions_per_square_km(self):
+        gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
+        r1 = Region(gr1, "bogo", "ocean")
+        RegionCondition(r1, 2000, 1, 0.00).emissions_per_square_km()
+
+    def test_densest(self):
+        gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
+        r1 = Region(gr1, "bogo", "ocean")
+        rc1 = RegionCondition(r1, 2000, 1, 0.00)
+        densest([rc1])
+
+    def test_project_condition(self):
+        gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
+        r1 = Region(gr1, "bogo", "ocean")
+        rc1 = RegionCondition(r1, 2000, 1, 0.00)
+        project_condition(rc1,0)
 
 if (__name__ == '__main__'):
     unittest.main()
