@@ -1,6 +1,6 @@
 import unittest
 import math
-from main import GlobeRect, Region, RegionCondition, example_region_conditions, densest, project_condition
+from main import calpoly_email_addresses, GlobeRect, Region, RegionCondition, example_region_conditions, densest, project_condition
 
 # please note: these are not real tests! They don't include
 # expected results, and they don't actually test that the
@@ -11,7 +11,18 @@ from main import GlobeRect, Region, RegionCondition, example_region_conditions, 
 # your test cases must be better than these! Each of your tests
 # should include an assertion containing an expected result.
 
+# Also: you can edit this file, but it's probably not a good idea;
+# deleting these tests, for instance, would result in "all tests
+# passed" from GitHub... but then your code would fail terribly
+# against the post-handin test cases. So just don't edit this file.
+
 class MyTests(unittest.TestCase):
+
+    def test_email_name(self):
+        self.assertEqual(type(calpoly_email_addresses),list)
+        self.assertGreater(len(calpoly_email_addresses),0)
+        for email in calpoly_email_addresses:
+            self.assertRegex(email,r'^[a-zA-Z0-9]+@calpoly\.edu$')
 
     def test_GlobeRectExistence(self):
         GlobeRect(3.0,4.0,5.0,6.0)
