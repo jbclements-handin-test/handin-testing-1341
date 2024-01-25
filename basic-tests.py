@@ -25,16 +25,27 @@ class MyTests(unittest.TestCase):
             self.assertRegex(email,r'^[a-zA-Z0-9]+@calpoly\.edu$')
 
     def test_GlobeRectExistence(self):
-        GlobeRect(3.0,4.0,5.0,6.0)
+        gr1 = GlobeRect(3.0,4.0,5.0,6.0)
+        self.assertEqual(gr1.lo_lat, 3.0)
+        self.assertEqual(gr1.hi_lat, 4.0)
+        self.assertEqual(gr1.west_long, 5.0)
+        self.assertEqual(gr1.east_long, 6.0)
 
     def test_Region_existence(self):
         gr1 = GlobeRect(3.0,4.0,5.0,6.0)
         r1 = Region(gr1, "bogo", "ocean")
+        self.assertEqual(r1.rect,gr1)
+        self.assertEqual(r1.name,"bogo")
+        self.assertEqual(r1.terrain,"ocean")
 
     def test_RegionCondition_existence(self):
         gr1 = GlobeRect(3.0, 4.0, 5.0, 6.0)
         r1 = Region(gr1, "bogo", "ocean")
-        rc1 = RegionCondition(r1, 2000, 1, 0.00)
+        rc1 = RegionCondition(r1, 2000, 1, 0.01)
+        self.assertEqual(rc1.region,r1)
+        self.assertEqual(rc1.year, 2000)
+        self.assertEqual(rc1.pop, 1)
+        self.assertEqual(rc1.ghg_rate, 0.01)
 
     def test_example_region_conditions(self):
         self.assertEqual(len(example_region_conditions),4)
