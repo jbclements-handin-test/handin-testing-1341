@@ -11,11 +11,12 @@ calpoly_email_addresses = ["gphilbri@calpoly.edu"]
 
 # must be "ocean", "mountains", "forest", or "other" 
 Terrain : TypeAlias = str
+Name : TypeAlias = str
 
 @dataclass(frozen=True)
 class Region:
     rect : GlobeRect
-    name : str
+    name : Name
     terrain : Terrain
 
 # tons of greenhouse gas emissions (tons of CO2 equivalent) per year
@@ -101,13 +102,54 @@ def area_of_sphere( r : float ) -> float:
 
 # Return the area of 'rect'
 def area( rect : GlobeRect ) -> KmSquared:
-    r = 6378    
+    r = radius_earth    
     # find a ring area based on the difference between two spherical caps
     cap_smaller = earth_cap_area( rect.hi_lat )
     cap_larger = earth_cap_area( rect.lo_lat )
     ring_area = cap_larger - cap_smaller    
     long_frac = longitudinal_range( rect.west_long, rect.east_long ) / 360.    
     return ring_area * long_frac
+
+# Return the annual emissions per square km within the given 'rc'
+def emissions_per_square_km( rc : RegionCondition ) -> GHG:
+    km_squared = area( rc.region )
+    if km_squared == 0.:
+        raise ValueError( "Region has zero area" )
+    else:
+        return rc.ghg_rate / km_squared
+
+# Return the name of the 'RegionCondition' in 'rc' with the
+# highest population density, or return None if there is 
+# no 'RegionCondition' with a defined population density
+def densest( rc : List[RegionCondition] ) -> Name:
+    highest_density = 0.
+    for x in rc:
+        a = area( x.region )
+        if a > 0.:
+            density = x.pop / a
+            if density > highest_density:
+                highest_density = density
+                densest_in_rc = x
+    return densest_in_rc
+
+# Return 'rc' projected into the future by 'y' years (>=0).
+def project_condition( rc: RegionCondition, y : int ) -> RegionCondition:
+    pop = rc.pop
+    match rc.region.terrain: # "ocean", "mountains", "forest", or "other" 
+        case "ocean":
+            f = 1.01
+        case "mountains":
+            f = 1.05
+        case "forest":
+            f = 0.999
+        case "other":
+            f = 1.003
+    fac = f ** y
+    return RegionCondition(
+        region = rc.region,
+        year = rc.year + y,
+        pop = rc.pop * fac,
+        ghg_rate = rc.ghg_rate * fac )
 
 # put all test cases in the "Tests" class.
 class Tests(unittest.TestCase):
@@ -207,8 +249,14 @@ class Tests(unittest.TestCase):
             3600.,
             delta = 10. )
         
+    def test_emissions_per_square_km( self ):
+        pass #todo
+
     def test_emissions_per_capita(self):
-        pass #warxing
+        pass #todo
+
+    def test_project_condition(self):
+        pass #todo
 
 if (__name__ == '__main__'):
     unittest.main()
