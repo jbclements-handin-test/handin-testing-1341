@@ -3,51 +3,11 @@ from dataclasses import dataclass
 import unittest
 import math
 import sys
+
+from globerect import *
 sys.setrecursionlimit(10**6)
 
 calpoly_email_addresses = ["gphilbri@calpoly.edu"]
-
-Radians : TypeAlias = float
-Degrees : TypeAlias = float
-
-@dataclass(frozen=True)
-class GlobeRect:
-    # in [90,-90]
-    lo_lat : Degrees
-    hi_lat : Degrees
-    # in [-180,180]
-    west_long : Degrees
-    east_long : Degrees
-        
-    def __post_init__( self ):
-        if( self.lo_lat > self.hi_lat ):
-            raise ValueError( "Misordered latitudes." )
-    
-    def lat_valid( lat ):
-        return lat <= 90. and lat >= -90.
-    def long_valid( long ):
-        return long >= -180. and long <= 180.
-    def valid( self ):
-        lats_valid = lat_valid( lo_lat ) and lat_valid( hi_lat ) and lo_lat < hi_lat
-        longs_valid = long_valid( west_long ) and long_valid( east_long )
-        return lats_valid and longs_valid
-
-# return the longitudinal width, in degrees, of a range that starts
-# with 'west_long' in [-180,180] and continues eastward until reaching
-# east_long in [-180,180]
-def longitudinal_range( west_long : Degrees, east_long : Degrees ) -> Degrees:        
-    if west_long == east_long or west_long == -1. * east_long:
-        return 360        
-    elif west_long > 0.:
-        if east_long > west_long:
-            return east_long - west_long
-        else:
-            return 360 - ( west_long - east_long )
-    else:
-        if east_long < west_long:
-            return 360 - ( west_long - east_long )
-        else:
-            return east_long - west_long
 
 # must be "ocean", "mountains", "forest", or "other" 
 Terrain : TypeAlias = str
@@ -153,8 +113,6 @@ def area( rect : GlobeRect ) -> KmSquared:
 class Tests(unittest.TestCase):
     delta = 1e-3
     
-    def test_example_1(self):
-        self.assertEqual(14,14)
     def test_spherical_cap_area(self):
         r = 5.
         total_area = area_of_sphere( r )
@@ -207,56 +165,17 @@ class Tests(unittest.TestCase):
             area( GlobeRect( hi_lat = 45, lo_lat = -45, east_long = 0, west_long = 0. ) ),
             total_area * ( math.cos( math.pi / 4. ) ),
             delta = self.delta )
+
+        # longitudinal detail
+        pre_long = total_area * ( 0.5 + 0.5 * math.cos( math.pi / 4. ) )
         self.assertAlmostEqual(
             area( GlobeRect( hi_lat = 45, lo_lat = -90, east_long = 0, west_long = 0. ) ),
-            ( total_area / 2. ) * ( math.cos( math.pi / 4. ) ),
+            pre_long,
             delta = self.delta )
-
-        # WARXING
-        # longitudinal detail
-        #area_pre_long = ( total_area / 2. ) * ( math.cos( math.pi / 4. ) )
-        #self.assertAlmostEqual(
-        #    area( GlobeRect( hi_lat = 45, lo_lat = -90, east_long = 0, west_long = 1e6 ) ),
-        #    area_pre_long,
-        #    delta = self.delta )
-
-
-    def test_longitudinal_range(self):
-        self.assertEqual( longitudinal_range( 0, 0 ), 360 )            
-        self.assertEqual( longitudinal_range( 0, -0 ), 360 )            
-        self.assertEqual( longitudinal_range( 0, 45 ), 45 )            
-        self.assertEqual( longitudinal_range( 0, 180 ), 180 )            
-        self.assertEqual( longitudinal_range( 0, -180 ), 180 )            
-        self.assertEqual( longitudinal_range( 0, -90 ), 270 )            
-        self.assertEqual( longitudinal_range( 0, -1 ), 359 )            
-
-        self.assertEqual( longitudinal_range( 90, 180 ), 90 )            
-        self.assertEqual( longitudinal_range( 90, -180 ), 90 )            
-        self.assertEqual( longitudinal_range( 90, -160 ), 110 )            
-        self.assertEqual( longitudinal_range( 90, -45 ), 225 )            
-        self.assertEqual( longitudinal_range( 90, 0 ), 270 )            
-        self.assertEqual( longitudinal_range( 90, 45 ), 315 )            
-        
-        self.assertEqual( longitudinal_range( 180, -135 ), 45 )            
-        self.assertEqual( longitudinal_range( 180, -45 ), 135 )            
-        self.assertEqual( longitudinal_range( 180, 0 ), 180 )            
-        self.assertEqual( longitudinal_range( 180, 45 ), 225 )            
-        self.assertEqual( longitudinal_range( 180, -180 ), 360 )
-
-        self.assertEqual( longitudinal_range( -180, -135 ), 45 )            
-        self.assertEqual( longitudinal_range( -180, -45 ), 135 )            
-        self.assertEqual( longitudinal_range( -180, 0 ), 180 )            
-        self.assertEqual( longitudinal_range( -180, 45 ), 225 )            
-        self.assertEqual( longitudinal_range( -180, -180 ), 360 )
-
-        self.assertEqual( longitudinal_range( -90, -45 ), 45 )
-        self.assertEqual( longitudinal_range( -90, 0 ), 90 )
-        self.assertEqual( longitudinal_range( -90, 45 ), 135 )
-        self.assertEqual( longitudinal_range( -90, 180 ), 270 )
-        self.assertEqual( longitudinal_range( -90, -180 ), 270 )
-        self.assertEqual( longitudinal_range( -90, -135 ), 315 )
-
-        self.assertAlmostEqual( longitudinal_range( 1e6, 0 ), 360 - 1e6, 3 )        
+        self.assertAlmostEqual(
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, east_long = 0, west_long = 1e6 ) ),
+            pre_long,
+            delta = self.delta )
         
     def test_emissions_per_capita(self):
         pass #warxing
