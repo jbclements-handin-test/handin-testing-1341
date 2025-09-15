@@ -5,44 +5,10 @@ import math
 import sys
 
 from globerect import *
+from regioncondition import *
 sys.setrecursionlimit(10**6)
 
 calpoly_email_addresses = ["gphilbri@calpoly.edu"]
-
-# must be "ocean", "mountains", "forest", or "other" 
-Terrain : TypeAlias = str
-Name : TypeAlias = str
-
-@dataclass(frozen=True)
-class Region:
-    rect : GlobeRect
-    name : Name
-    terrain : Terrain
-
-# tons of greenhouse gas emissions (tons of CO2 equivalent) per year
-GHG : TypeAlias = float
-
-@dataclass(frozen=True)
-class RegionCondition:
-    region : Region
-    year : int
-    pop : int
-    ghg_rate : GHG
-
-    # Return the greenhouse gas emissions per person per year within 'rc'.
-    def emissions_per_capita( self ) -> GHG:
-        if self.pop == 0:
-            raise ValueError( "Zero population in this region." )
-        else:
-            return self.ghg_rate / self.pop
-
-    # Return the annual emissions per square km within the given 'rc'
-    def emissions_per_square_km( self ) -> GHG:
-        km_squared = self.region.rect.area()
-        if km_squared == 0.:
-            raise ValueError( "Region has zero area" )
-        else:
-            return self.ghg_rate / km_squared
         
 year_of_interest = 2022
     
@@ -85,32 +51,43 @@ rc_slo = RegionCondition(
     
 example_region_conditions = [ rc_dallas, rc_los_angeles, rc_atlantic, rc_slo ]
         
-# Return the name of the 'RegionCondition' in 'rc' with the
-# highest population density, or return None if there is 
-# no 'RegionCondition' with a defined population density
-def densest( rc : List[RegionCondition] ) -> Name:
+# Return the name of the 'RegionCondition' in 'rc' with the highest
+# population density, or None if 'rc' contains no regions with nonzero area.
+def densest( rc : List[ RegionCondition ] ) -> Union[ Name, None ]:
     highest_density = 0.
+    densest_in_rc = None
     for x in rc:
         a = x.region.rect.area()
         if a > 0.:
             density = x.pop / a
-            if density > highest_density:
+            if density >= highest_density:
                 highest_density = density
                 densest_in_rc = x
-    return densest_in_rc
+    if densest_in_rc is None:
+        return densest_in_rc
+    else:
+        return densest_in_rc.region.name
+
+# Return the multiplier to apply to a 'RegionCondition''s 
+# population and emissions with each year into the future
+# based on 'terrain'.
+def growth_rate( terrain : Terrain ) -> float:
+    match terrain:
+        case "ocean":
+            return 1.01
+        case "mountains":
+            return 1.05
+        case "forest":
+            return 0.999
+        case "other":
+            return 1.003
+        case _:
+            raise ValueError( "Illegal terrain value" )
 
 # Return 'rc' projected into the future by 'y' years (>=0).
 def project_condition( rc: RegionCondition, y : int ) -> RegionCondition:
     pop = rc.pop
-    match rc.region.terrain: # "ocean", "mountains", "forest", or "other" 
-        case "ocean":
-            f = 1.01
-        case "mountains":
-            f = 1.05
-        case "forest":
-            f = 0.999
-        case "other":
-            f = 1.003
+    f = growth_rate( rc.region.terrain )
     fac = f ** y
     return RegionCondition(
         region = rc.region,
@@ -221,13 +198,233 @@ class Tests(unittest.TestCase):
             delta = 10. )
         
     def test_emissions_per_square_km( self ):
-        pass #todo
+        rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 )
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 0,
+            ghg_rate = 1000 )
+        self.assertRaises( ValueError, RegionCondition.emissions_per_square_km, rc )
+
+        rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 )
+        area = rect.area()
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 0,
+            ghg_rate = 1000 )
+        self.assertAlmostEqual( rc.emissions_per_square_km(), 1000. / area, delta = self.delta )
+
+        rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 )
+        area = rect.area()
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 0,
+            ghg_rate = 0 )
+        self.assertEqual( rc.emissions_per_square_km(), 0 )
 
     def test_emissions_per_capita(self):
-        pass #todo
+        rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 )
+
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 0,
+            ghg_rate = 0 )
+        self.assertRaises( ValueError, RegionCondition.emissions_per_capita, rc )
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 100,
+            ghg_rate = 0. )
+        self.assertEqual( rc.emissions_per_capita(), 0 )
+        rc = RegionCondition(
+            region = Region(
+                    rect = rect,
+                    name = "Dummy",
+                    terrain = "other" ),
+            year = 2025,
+            pop = 100,
+            ghg_rate = 1000. )
+        self.assertAlmostEqual( rc.emissions_per_capita(), 10., delta=self.delta )
+
+    def test_densest(self):
+        self.assertEqual( densest([]), None )
+
+        rc_list = \
+            [
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 ),
+                            name = "Dummy",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. )
+            ]
+        self.assertEqual( densest( rc_list ), None )
+
+        rc_list = \
+            [
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "zero people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 0,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 ),
+                            name = "zero area",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. )
+            ]
+        self.assertEqual( densest( rc_list ), "zero people" )
+
+        rc_list = \
+            [
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "zero people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 0,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "some people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 ),
+                            name = "zero area",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. )
+            ]
+        self.assertEqual( densest( rc_list ), "some people" )
+
+        rc_list = \
+            [
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "zero people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 0,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "some people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "most people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100000,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 45, west_long = 0, east_long = 45 ),
+                            name = "more people",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 5000,
+                    ghg_rate = 1000. ),
+                RegionCondition(
+                    region = Region(
+                            rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 ),
+                            name = "zero area",
+                            terrain = "other" ),
+                    year = 2025,
+                    pop = 100,
+                    ghg_rate = 1000. )
+            ]
+        self.assertEqual( densest( rc_list ), "most people" )
 
     def test_project_condition(self):
-        pass #todo
+        rect = GlobeRect( lo_lat = 0, hi_lat = 0, west_long = 0, east_long = 0 )
+        terrains = [ "ocean", "mountains", "forest", "other" ]
+        years = [ 0, 1, 10, 1000 ]
+        initial_year = 2025
+
+        for terrain in terrains:
+            annual_f = growth_rate( terrain )
+
+            for year in years:
+                total_f = annual_f ** year
+
+                # zero population
+                rc_a = RegionCondition(
+                    region = Region(
+                            rect = rect,
+                            name = "",
+                            terrain = terrain ),
+                    year = initial_year,
+                    pop = 0,
+                    ghg_rate = 1000. )
+                rc_b = project_condition( rc_a, year )
+                self.assertAlmostEqual( rc_b.pop, 0 )
+                self.assertAlmostEqual( rc_b.ghg_rate, 1000. * total_f )
+
+                # zero ghg
+                rc_a = RegionCondition(
+                    region = Region(
+                            rect = rect,
+                            name = "",
+                            terrain = terrain ),
+                    year = initial_year,
+                    pop = 1000,
+                    ghg_rate = 0. )
+                rc_b = project_condition( rc_a, year )
+                self.assertAlmostEqual( rc_b.pop, 1000 * total_f )
+                self.assertAlmostEqual( rc_b.ghg_rate, 0. )
+
+                # generic case
+                rc_a = RegionCondition(
+                    region = Region(
+                            rect = rect,
+                            name = "",
+                            terrain = terrain ),
+                    year = initial_year,
+                    pop = 500,
+                    ghg_rate = 300. )
+                rc_b = project_condition( rc_a, year )
+                self.assertAlmostEqual( rc_b.pop, 500 * total_f )
+                self.assertAlmostEqual( rc_b.ghg_rate, 300 * total_f )
 
 if (__name__ == '__main__'):
     unittest.main()

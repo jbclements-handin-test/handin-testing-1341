@@ -51,9 +51,11 @@ def longitudinal_range( west_long : Degrees, east_long : Degrees ) -> Degrees:
 class GlobeRect:
     # in [90,-90]
     lo_lat : Degrees
+    # in [90,-90], >= 'lo_lat'
     hi_lat : Degrees
     # in [-180,180]
     west_long : Degrees
+    # in [-180,180]
     east_long : Degrees
 
     @staticmethod            
