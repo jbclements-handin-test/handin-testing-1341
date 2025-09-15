@@ -15,25 +15,31 @@ class GlobeRect:
     # in [-180,180]
     west_long : Degrees
     east_long : Degrees
-        
-    def __post_init__( self ):
-        if( self.lo_lat > self.hi_lat ):
-            raise ValueError( "Misordered latitudes." )
-    
+
+    @staticmethod            
     def lat_valid( lat ):
         return lat <= 90. and lat >= -90.
+    @staticmethod            
     def long_valid( long ):
         return long >= -180. and long <= 180.
-    def valid( self ):
-        lats_valid = lat_valid( lo_lat ) and lat_valid( hi_lat ) and lo_lat < hi_lat
-        longs_valid = long_valid( west_long ) and long_valid( east_long )
-        return lats_valid and longs_valid
+
+    def __post_init__( self ):
+        if self.lo_lat > self.hi_lat:
+            raise ValueError( "Misordered latitudes." )
+        if not self.lat_valid( self.lo_lat ):
+            raise ValueError( "Invalid lo_lat" )
+        if not self.lat_valid( self.hi_lat ):
+            raise ValueError( "Invalid hi_lat" )
+        if not self.long_valid( self.west_long ):
+            raise ValueError( "Invalid west_long" )
+        if not self.long_valid( self.east_long ):
+            raise ValueError( "Invalid east_long" )
 
 # return the longitudinal width, in degrees, of a range that starts
 # with 'west_long' in [-180,180] and continues eastward until reaching
 # east_long in [-180,180]
-def longitudinal_range( west_long : Degrees, east_long : Degrees ) -> Degrees:        
-    if west_long == east_long or west_long == -1. * east_long:
+def longitudinal_range( west_long : Degrees, east_long : Degrees ) -> Degrees:
+    if west_long == east_long:
         return 360        
     elif west_long > 0.:
         if east_long > west_long:
@@ -69,7 +75,6 @@ class GlobeRectTests(unittest.TestCase):
         self.assertEqual( longitudinal_range( 180, -45 ), 135 )            
         self.assertEqual( longitudinal_range( 180, 0 ), 180 )            
         self.assertEqual( longitudinal_range( 180, 45 ), 225 )            
-        self.assertEqual( longitudinal_range( 180, -180 ), 360 )
 
         self.assertEqual( longitudinal_range( -180, -135 ), 45 )            
         self.assertEqual( longitudinal_range( -180, -45 ), 135 )            

@@ -83,8 +83,8 @@ def spherical_cap_area( r : float, phi : Radians ) -> float:
     h = r * ( 1 - math.cos( phi ) )
     return 2 * math.pi * r * h
 
-# in km
-radius_earth = 6378 
+# in km, average
+radius_earth = 6371
 
 KmSquared : TypeAlias = float
 
@@ -169,13 +169,43 @@ class Tests(unittest.TestCase):
         # longitudinal detail
         pre_long = total_area * ( 0.5 + 0.5 * math.cos( math.pi / 4. ) )
         self.assertAlmostEqual(
-            area( GlobeRect( hi_lat = 45, lo_lat = -90, east_long = 0, west_long = 0. ) ),
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, west_long = 0., east_long = 0  ) ),
             pre_long,
             delta = self.delta )
         self.assertAlmostEqual(
-            area( GlobeRect( hi_lat = 45, lo_lat = -90, east_long = 0, west_long = 1e6 ) ),
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, west_long = 1e-6, east_long = 0 ) ),
             pre_long,
+            delta = total_area * 1e-3 )
+        self.assertAlmostEqual(
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, west_long = 0, east_long = 45 ) ),
+            pre_long / 8.,
             delta = self.delta )
+        self.assertAlmostEqual(
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, west_long = 0, east_long = 90 ) ),
+            pre_long / 4.,
+            delta = self.delta )
+        self.assertAlmostEqual(
+            area( GlobeRect( hi_lat = 45, lo_lat = -90, west_long = 0, east_long = -90 ) ),
+            pre_long * 0.75,
+            delta = self.delta )
+
+        # "...so a square area of width one degree and height one degree near the 
+        # equator would be about 3600 square [nautical] miles"
+        center_lat = 0.
+        center_long = 0.
+        deg_range = 1.
+        rect = GlobeRect( 
+            hi_lat = center_lat + deg_range * 0.5, 
+            lo_lat = center_lat - deg_range * 0.5, 
+            west_long = center_long - deg_range * 0.5, 
+            east_long = center_long + deg_range * 0.5 )
+        area_km = area( rect )
+        area_miles = area_km * 0.386102
+        area_nautical_miles = area_miles * 0.75512
+        self.assertAlmostEqual(
+            area_nautical_miles,
+            3600.,
+            delta = 10. )
         
     def test_emissions_per_capita(self):
         pass #warxing
