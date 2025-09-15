@@ -28,6 +28,21 @@ class RegionCondition:
     year : int
     pop : int
     ghg_rate : GHG
+
+    # Return the greenhouse gas emissions per person per year within 'rc'.
+    def emissions_per_capita( self ) -> GHG:
+        if self.pop == 0:
+            raise ValueError( "Zero population in this region." )
+        else:
+            return self.ghg_rate / self.pop
+
+    # Return the annual emissions per square km within the given 'rc'
+    def emissions_per_square_km( self ) -> GHG:
+        km_squared = self.region.rect.area()
+        if km_squared == 0.:
+            raise ValueError( "Region has zero area" )
+        else:
+            return self.ghg_rate / km_squared
         
 year_of_interest = 2022
     
@@ -70,61 +85,13 @@ rc_slo = RegionCondition(
     
 example_region_conditions = [ rc_dallas, rc_los_angeles, rc_atlantic, rc_slo ]
         
-# Return the greenhouse gas emissions per person per year within 'rc'.
-def emissions_per_capita( rc : RegionCondition ) -> GHG:
-    if rc.pop == 0:
-        raise ValueError( "Zero population in this region." )
-    else:
-        return rc.ghg_rate / rc.pop
-
-# from https://en.wikipedia.org/wiki/Spherical_cap
-# Return the area of a spherical cap of a sphere with radius 'r' and the cap's extent given
-# by 'phi' in [0,pi]
-def spherical_cap_area( r : float, phi : Radians ) -> float:
-    h = r * ( 1 - math.cos( phi ) )
-    return 2 * math.pi * r * h
-
-# in km, average
-radius_earth = 6371
-
-KmSquared : TypeAlias = float
-
-# Find the area of a spherical cap of the earth centered at the north pole and
-# extending southward toward the given 'lat' in [90,-90]
-def earth_cap_area( lat : Degrees ) -> KmSquared:
-    deg_from_north = 90 - lat
-    phi = math.radians( deg_from_north )
-    return spherical_cap_area( radius_earth, phi )
-
-# Return the area of a sphere with radius 'r'
-def area_of_sphere( r : float ) -> float:
-    return 4 * math.pi * ( r ** 2 )
-
-# Return the area of 'rect'
-def area( rect : GlobeRect ) -> KmSquared:
-    r = radius_earth    
-    # find a ring area based on the difference between two spherical caps
-    cap_smaller = earth_cap_area( rect.hi_lat )
-    cap_larger = earth_cap_area( rect.lo_lat )
-    ring_area = cap_larger - cap_smaller    
-    long_frac = longitudinal_range( rect.west_long, rect.east_long ) / 360.    
-    return ring_area * long_frac
-
-# Return the annual emissions per square km within the given 'rc'
-def emissions_per_square_km( rc : RegionCondition ) -> GHG:
-    km_squared = area( rc.region )
-    if km_squared == 0.:
-        raise ValueError( "Region has zero area" )
-    else:
-        return rc.ghg_rate / km_squared
-
 # Return the name of the 'RegionCondition' in 'rc' with the
 # highest population density, or return None if there is 
 # no 'RegionCondition' with a defined population density
 def densest( rc : List[RegionCondition] ) -> Name:
     highest_density = 0.
     for x in rc:
-        a = area( x.region )
+        a = x.region.rect.area()
         if a > 0.:
             density = x.pop / a
             if density > highest_density:
@@ -178,6 +145,10 @@ class Tests(unittest.TestCase):
             delta=self.delta )  
     def test_area(self):
         total_area = area_of_sphere( radius_earth )
+
+        def area( rect : GlobeRect ) -> KmSquared:
+            return rect.area()
+
         self.assertAlmostEqual(
             area( GlobeRect( hi_lat = 0., lo_lat = 0., east_long = 0., west_long = 0. ) ),
             0.,
