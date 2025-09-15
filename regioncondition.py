@@ -6,8 +6,7 @@ import sys
 
 from globerect import *
 
-# must be "ocean", "mountains", "forest", or "other" 
-Terrain : TypeAlias = str
+Terrain : TypeAlias = Literal[ "ocean", "mountains", "forest", "other" ]
 Name : TypeAlias = str
 
 @dataclass(frozen=True)

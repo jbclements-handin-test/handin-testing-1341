@@ -92,7 +92,7 @@ def project_condition( rc: RegionCondition, y : int ) -> RegionCondition:
     return RegionCondition(
         region = rc.region,
         year = rc.year + y,
-        pop = rc.pop * fac,
+        pop = round( rc.pop * fac ),
         ghg_rate = rc.ghg_rate * fac )
 
 # put all test cases in the "Tests" class.
@@ -397,7 +397,7 @@ class Tests(unittest.TestCase):
                     pop = 0,
                     ghg_rate = 1000. )
                 rc_b = project_condition( rc_a, year )
-                self.assertAlmostEqual( rc_b.pop, 0 )
+                self.assertEqual( rc_b.pop, 0 )
                 self.assertAlmostEqual( rc_b.ghg_rate, 1000. * total_f )
 
                 # zero ghg
@@ -410,7 +410,7 @@ class Tests(unittest.TestCase):
                     pop = 1000,
                     ghg_rate = 0. )
                 rc_b = project_condition( rc_a, year )
-                self.assertAlmostEqual( rc_b.pop, 1000 * total_f )
+                self.assertEqual( rc_b.pop, round( 1000 * total_f ) )
                 self.assertAlmostEqual( rc_b.ghg_rate, 0. )
 
                 # generic case
@@ -423,7 +423,7 @@ class Tests(unittest.TestCase):
                     pop = 500,
                     ghg_rate = 300. )
                 rc_b = project_condition( rc_a, year )
-                self.assertAlmostEqual( rc_b.pop, 500 * total_f )
+                self.assertEqual( rc_b.pop, round( 500 * total_f ) )
                 self.assertAlmostEqual( rc_b.ghg_rate, 300 * total_f )
 
 if (__name__ == '__main__'):
